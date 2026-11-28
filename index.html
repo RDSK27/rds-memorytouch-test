@@ -414,7 +414,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v36</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v37</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2460,7 +2460,7 @@ function drawCreate(){
   if(g){ h+='<div class="mx-lbl">Equipos &middot; nombre opcional</div>'+seg('nT',[['2','2'],['3','3'],['4','4']],M.nT)+'<div class="mx-tn">'; for(t=1;t<=M.nT;t++) h+='<input type="text" data-tn="'+t+'" maxlength="10" autocomplete="off" placeholder="'+TEAMS[t].n+'" value="'+esc(M.tn[t]||'')+'" style="border-left-color:'+(t===4?'#d0d0d0':TEAMS[t].c)+'" aria-label="Nombre del equipo '+TEAMS[t].n+'">'; h+='</div>'; }
   o.forEach(function(r){ h+='<div class="mx-lbl">'+esc(r.label)+'</div>'+seg(r.k,r.items,M.cfg[r.k]); });
   var rl=(A().rules?A().rules(M.cfg,M.kind):'')||'';
-  h+='<div class="mx-hint">'+(g?'Fallo = equipo eliminado. ':'Un fallo termina. ')+esc(rl)+'</div></div>';
+  h+='<div class="mx-hint">'+(g?(isEnd()?'Fallo = el equipo se queda con lo completado. ':'Fallo = equipo eliminado. '):'Un fallo termina. ')+esc(rl)+'</div></div>';
   h+='<div class="mx-card"><div class="mx-lbl">Mi m&oacute;vil</div>'+seg('role',[['est',g?'Juego (Rojo)':'Participa'],['dir','Solo dirijo']],M.role0);
   if(!(g && M.role0==='dir')){
     h+='<div class="mx-lbl">'+(g?'Tus iniciales':'Deportista')+'</div><div class="mx-ath"><input id="mxAthIni" type="text" maxlength="3" placeholder="INI" autocomplete="off" value="'+esc(keepIni)+'">';
@@ -2922,17 +2922,25 @@ var START=2, MTM_DEAL=800, MTM_TOGETHER=1500, LIM=6000;
  document.head.appendChild(s); })();
 function lenOf(step){ return START+(step||0); }
 /* pantalla comun: indicadores, mensaje, rejilla 4x4 y abajo la espera/ayuda */
-function frame(stage, L, msg, mcls, bottom){
+/* EXTREMO (28-nov, Roberto "casillas al azar"): cada figura de la cadena sale en una casilla AL AZAR (set.p, la misma para todos los
+   equipos) y el gesto hay que hacerlo SOBRE su casilla (punto de inicio; con dos dedos, el centro), en orden: que + donde + en que orden.
+   Sin numeros ni casilla marcada (darian pistas). Gesto sobre otra casilla = fallo; entre casillas = se ignora con aviso. */
+function ext(ctx){ return (ctx.cfg||{}).mo==='extremo'; }
+function mapOf(ctx){ var m=[], i; for(i=0;i<16;i++) m.push(ext(ctx)?ctx.set.p[i]:i); return m; }
+function frame(stage, L, msg, mcls, bottom, map, num){
+  map=map||[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]; if(num==null) num=true;
   stage.innerHTML='<div class="mtx"><div class="mtx-ind"><div><div class="k">Cadena</div><div class="v">'+(L||'&mdash;')+'</div></div><div><div class="k">Gesto</div><div class="v" data-mx="c">&mdash;</div></div><div><div class="k">Tiempo</div><div class="v cd" data-mx="t">&mdash;</div></div></div>'
     +'<div class="mtx-msg '+(mcls||'')+'" data-mx="m">'+msg+'</div><div class="mtx-area"></div>'+(bottom||'<div class="mtx-wait"></div>')+'</div>';
   var root=stage.firstChild, area=root.querySelector('.mtx-area'), side=Math.max(140,Math.floor(Math.min(area.clientWidth, area.clientHeight))), h='<div class="mt-grid" style="width:'+side+'px;height:'+side+'px">', n;
-  for(n=0;n<16;n++) h+='<div class="mt-cell" data-i="'+n+'">'+(n<L?'<i>'+(n+1)+'</i>':'')+'</div>';
+  for(n=0;n<16;n++) h+='<div class="mt-cell" data-i="'+n+'">'+(num && n<L?'<i>'+(n+1)+'</i>':'')+'</div>';
   area.innerHTML=h+'</div>';
   var cs=Math.floor(side/4)-14;
   return {root:root, area:area,
-    cell:function(i){ return root.querySelector('.mt-cell[data-i="'+i+'"]'); },
-    fig:function(i,g,cls,col){ var c=this.cell(i); if(!c) return; c.className='mt-cell'+(cls?' '+cls:''); c.innerHTML='<i>'+(i+1)+'</i>'+(g?figSvg(g,cs,col):''); },
-    clear:function(i,cls){ var c=this.cell(i); if(!c) return; c.className='mt-cell'+(cls?' '+cls:''); c.innerHTML='<i>'+(i+1)+'</i>'; },
+    map:map,
+    cell:function(i){ return root.querySelector('.mt-cell[data-i="'+map[i]+'"]'); },
+    fig:function(i,g,cls,col){ var c=this.cell(i); if(!c) return; c.className='mt-cell'+(cls?' '+cls:''); c.innerHTML=(num?'<i>'+(i+1)+'</i>':'')+(g?figSvg(g,cs,col):''); },
+    clear:function(i,cls){ var c=this.cell(i); if(!c) return; c.className='mt-cell'+(cls?' '+cls:''); c.innerHTML=(num?'<i>'+(i+1)+'</i>':''); },
+    cellAt:function(pt){ var cs2=root.querySelectorAll('.mt-cell'), j, r; for(j=0;j<cs2.length;j++){ r=cs2[j].getBoundingClientRect(); if(pt.x>=r.left-6 && pt.x<=r.right+6 && pt.y>=r.top-6 && pt.y<=r.bottom+6) return +cs2[j].getAttribute('data-i'); } return -1; },
     set:function(k,v,cl){ var e=root.querySelector('[data-mx="'+k+'"]'); if(e){ e.innerHTML=v; if(cl!=null) e.className=(k==='m'?'mtx-msg ':'v cd ')+cl; } },
     bottom:function(html){ var w=root.querySelector('.mtx-wait'); if(w) w.innerHTML=html; }};
 }
@@ -2956,19 +2964,22 @@ function recognizer(el, emit){
     var disp=dist(a,b); if(disp>=MT_SWIPE_MIN && disp/(len||1)>=MT_SWIPE_RATIO){ var dx=b.x-a.x, dy=b.y-a.y; return Math.abs(dx)>=Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'); }
     return null;
   }
-  function flush(){ if(pendTo){ clearTimeout(pendTo); pendTo=0; } if(pend){ pend=null; emit('tap'); } }
+  function flush(){ if(pendTo){ clearTimeout(pendTo); pendTo=0; } if(pend){ var q=pend; pend=null; emit('tap',q.pos); } }
   function finish(){
-    var k=classify(), pos=g.pts[g.pts.length-1], now=performance.now(); g=null;
+    var k=classify(), pos=g.pts[g.pts.length-1], at=g.pts[0], now=performance.now();
+    if(k==='two' && g.dp.length){ var sx=0, sy=0; g.dp.forEach(function(q){ sx+=q.x; sy+=q.y; }); at={x:sx/g.dp.length, y:sy/g.dp.length}; }   /* dos dedos: el centro */
+    g=null;
     if(k==='tap'){
-      if(pend && now-pend.t<=MT_DTAP_MS && dist(pos,pend.pos)<=MT_DTAP_DIST){ clearTimeout(pendTo); pendTo=0; pend=null; emit('dtap'); }
-      else { flush(); pend={t:now,pos:pos}; pendTo=setTimeout(function(){ pendTo=0; if(pend){ pend=null; emit('tap'); } }, MT_DTAP_MS); }
-    } else { flush(); emit(k); }
+      if(pend && now-pend.t<=MT_DTAP_MS && dist(pos,pend.pos)<=MT_DTAP_DIST){ var q=pend; clearTimeout(pendTo); pendTo=0; pend=null; emit('dtap',q.pos); }
+      else { flush(); pend={t:now,pos:pos}; pendTo=setTimeout(function(){ pendTo=0; if(pend){ var q2=pend; pend=null; emit('tap',q2.pos); } }, MT_DTAP_MS); }
+    } else { flush(); emit(k,at); }
   }
   function down(e){
     if(e.cancelable) e.preventDefault(); try{ el.setPointerCapture(e.pointerId); }catch(_){}
     var now=performance.now();
     if(graceTo){ clearTimeout(graceTo); graceTo=0; if(now-g.t0>MT_CLUSTER_MS) finish(); }
-    if(!g) g={ptrs:{},n:0,max:0,pts:[],t0:now};
+    if(!g) g={ptrs:{},n:0,max:0,pts:[],t0:now,dp:[]};
+    if(now-g.t0<=MT_CLUSTER_MS) g.dp.push({x:e.clientX,y:e.clientY});
     g.ptrs[e.pointerId]=true; g.n++; g.max=Math.max(g.max,g.n);
     if(g.n===1 && !g.pts.length) g.pts.push({x:e.clientX,y:e.clientY});
   }
@@ -2988,17 +2999,17 @@ var idleSt=null;
 window.MPA={
   id:'memorytouch', name:'Memory Touch', grpOnly:true, endless:true, fair:true, quiet:true, unit:'gestos',
   shown:function(step){ return step?START+step-1:0; },
-  opts:function(){ return [ {k:'mo', label:'Juego', items:[['normal','Normal']], def:'normal'} ]; },
+  opts:function(){ return [ {k:'mo', label:'Juego', items:[['normal','Normal'],['extremo','Extremo']], def:'normal'} ]; },
   total:function(){ return 16-START+1; },
-  modeTxt:function(){ return 'Normal · cadena'; },
-  rules:function(){ return 'Todo el equipo ve la cadena con una figura nueva; se borra y hace los gestos el compañero al que le toque. Hasta que fallen.'; },
-  newSet:function(){ var q=[], v, p=''; while(q.length<16){ do{ v=MT_LIB10[Math.floor(Math.random()*MT_LIB10.length)]; }while(v===p); q.push(v); p=v; } return {q:q}; },
+  modeTxt:function(cfg){ return cfg.mo==='extremo'?'Extremo · casillas al azar':'Normal · cadena'; },
+  rules:function(){ return 'Todo el equipo ve la cadena con una figura nueva; se borra y hace los gestos el compañero al que le toque. Hasta que fallen.'+((arguments[0]||{}).mo==='extremo'?' Cada figura sale en una casilla al azar: el gesto se hace sobre su casilla.':''); },
+  newSet:function(){ var q=[], v, p=''; while(q.length<16){ do{ v=MT_LIB10[Math.floor(Math.random()*MT_LIB10.length)]; }while(v===p); q.push(v); p=v; } var pp=[], i, j, t; for(i=0;i<16;i++) pp.push(i); for(i=15;i>0;i--){ j=Math.floor(Math.random()*(i+1)); t=pp[i]; pp[i]=pp[j]; pp[j]=t; } return {q:q, p:pp}; },
   idle:function(stage,ctx){
     if(idleSt && idleSt.stop) idleSt.stop(); idleSt=null;
     var L=lenOf(ctx.step), who=(ctx.names||{})[ctx.act]||'?';
     if(!ctx.playing){ frame(stage,0,'Preparados'); return; }
     if(ctx.out){ var F0=frame(stage,0,'Fallo: os quedáis con '+MPA.shown(ctx.step)+' gestos','out'); F0.bottom('<b>Esperando a los demás equipos</b>'); return; }
-    var F=frame(stage,L,'Memorizad'); F.bottom('<b>Atentos: cualquiera puede responder</b>');
+    var F=frame(stage,L,'Memorizad','','',mapOf(ctx),!ext(ctx)); F.bottom('<b>Atentos: cualquiera puede responder</b>');
     var me=idleSt={F:F, L:L, step:ctx.step, hidden:false, n:0};
     me.stop=deal(F,ctx.set.q,L,function(){ me.hidden=true; F.set('m',who+' responde',''); F.bottom(dotsHTML(who+' está respondiendo', me.n, L)); F.set('c',Math.min(me.n+1,L)+' / '+L); });
   },
@@ -3011,11 +3022,15 @@ window.MPA={
   },
   active:function(stage,ctx,done){
     if(idleSt && idleSt.stop) idleSt.stop(); idleSt=null;
-    var L=lenOf(ctx.step), seq=ctx.set.q, F=frame(stage,L,'Memorizad'), cur=0, fin=false, on=false, cdIv=0, cdEnd=0, tPrev=0, rts=[], unrec=0;
+    var L=lenOf(ctx.step), seq=ctx.set.q, X=ext(ctx), F=frame(stage,L,'Memorizad','','',mapOf(ctx),!X), cur=0, fin=false, on=false, cdIv=0, cdEnd=0, tPrev=0, rts=[], unrec=0;
     F.bottom('<b>Atentos: cualquiera puede responder</b>');
-    var stopRec=recognizer(F.area, function(k){
+    var HELP=X?'Haz cada gesto sobre su casilla, en orden':'Haz los gestos en orden, en cualquier parte de la rejilla';
+    var stopRec=recognizer(F.area, function(k,pos){
       if(fin || !on) return;
-      if(!k){ F.bottom('<b>Gesto no reconocido: repítelo</b>'); clearTimeout(unrec); unrec=setTimeout(function(){ if(!fin) F.bottom('<b>Haz los gestos en orden, en cualquier parte de la rejilla</b>'); },900); return; }
+      if(X && k && pos){ var ce=F.cellAt(pos);
+        if(ce<0){ F.bottom('<b>Haz el gesto sobre una casilla</b>'); clearTimeout(unrec); unrec=setTimeout(function(){ if(!fin) F.bottom('<b>'+HELP+'</b>'); },900); return; }
+        if(ce!==F.map[cur]){ end(false,'Casilla equivocada en el gesto '+(cur+1)); return; } }
+      if(!k){ F.bottom('<b>Gesto no reconocido: repítelo</b>'); clearTimeout(unrec); unrec=setTimeout(function(){ if(!fin) F.bottom('<b>'+HELP+'</b>'); },900); return; }
       var t=performance.now();
       if(k!==seq[cur]){ end(false,'Gesto '+(cur+1)+' equivocado'); return; }
       rts.push(t-tPrev); tPrev=t; F.fig(cur,k,'ok','#1f6b3a'); try{ sndButton(); }catch(_){}
@@ -3026,10 +3041,10 @@ window.MPA={
     var stopDeal=deal(F,seq,L,function(){
       if(fin) return; on=true;
       try{ window.mpTurnOn&&mpTurnOn(); }catch(_){}
-      F.set('m','Te toca: haz los gestos','me'); F.bottom('<b>Haz los gestos en orden, en cualquier parte de la rejilla</b>');
+      F.set('m','Te toca: haz los gestos','me'); F.bottom('<b>'+HELP+'</b>');
       tPrev=performance.now(); next();
     });
-    function next(){ F.set('c',(cur+1)+' / '+L); var c=F.cell(cur); if(c) c.classList.add('cur'); cdEnd=performance.now()+LIM; tick(); clearInterval(cdIv); cdIv=setInterval(tick,100); }
+    function next(){ F.set('c',(cur+1)+' / '+L); var c=F.cell(cur); if(c && !X) c.classList.add('cur'); cdEnd=performance.now()+LIM; tick(); clearInterval(cdIv); cdIv=setInterval(tick,100); }
     function tick(){ var left=Math.max(0,Math.ceil((cdEnd-performance.now())/1000)); F.set('t',String(left), left<=1?'warn':''); if(performance.now()>=cdEnd) end(false,'Tiempo agotado en el gesto '+(cur+1)); }
     function end(ok,msg){
       if(fin) return; fin=true; on=false; clearInterval(cdIv);
