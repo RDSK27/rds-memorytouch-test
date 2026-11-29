@@ -414,7 +414,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v46</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v47</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2953,6 +2953,7 @@ function end(d){
 var START=2, MTM_DEAL=800, MTM_TOGETHER=1500, LIM=6000;
 (function(){ var s=document.createElement('style'); s.textContent=
   '.mtx{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;touch-action:none;}'
+ +'.mtx.dim .mtx-area,.mtx.dim .mtx-ind,.mtx.dim .mtx-msg{opacity:.4;filter:grayscale(.5);}'   /* 29-nov (Roberto): la pantalla de quien no responde, atenuada (como Memory Cards) */
  +'.mtx-ind{flex:none;display:flex;background:#111;border-radius:8px;overflow:hidden;}'
  +'.mtx-ind>div{flex:1;text-align:center;padding:5px 2px;border-right:1px solid #2b2b2b;}.mtx-ind>div:last-child{border-right:0;}'
  +'.mtx-ind .k{font:700 8px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#8b8b8b;}'
@@ -3054,11 +3055,11 @@ window.MPA={
   idle:function(stage,ctx){
     if(idleSt && idleSt.stop) idleSt.stop(); idleSt=null;
     var L=lenOf(ctx.step), who=(ctx.names||{})[ctx.act]||'?';
-    if(!ctx.playing){ frame(stage,0,'Preparados'); return; }
-    if(ctx.out){ var F0=frame(stage,0,'Fallo: os quedáis con '+MPA.shown(ctx.step)+' gestos','out'); F0.bottom('<b>Esperando a los demás equipos</b>'); return; }
+    if(!ctx.playing){ frame(stage,0,'Preparados').root.classList.add('dim'); return; }
+    if(ctx.out){ var F0=frame(stage,0,'Fallo: os quedáis con '+MPA.shown(ctx.step)+' gestos','out'); F0.bottom('<b>Esperando a los demás equipos</b>'); F0.root.classList.add('dim'); return; }
     var F=frame(stage,L,'Memorizad','','',mapOf(ctx),!ext(ctx)); F.bottom('<b>Atentos: cualquiera puede responder</b>');
     var me=idleSt={F:F, L:L, step:ctx.step, hidden:false, n:0};
-    me.stop=deal(F,ctx.set.q,L,function(){ me.hidden=true; F.set('m',who+' responde',''); F.bottom(dotsHTML(who+' está respondiendo', me.n, L)); F.set('c',Math.min(me.n+1,L)+' / '+L); });
+    me.stop=deal(F,ctx.set.q,L,function(){ me.hidden=true; F.root.classList.add('dim'); F.set('m',who+' responde',''); F.bottom(dotsHTML(who+' está respondiendo', me.n, L)); F.set('c',Math.min(me.n+1,L)+' / '+L); });
   },
   idleUpd:function(stage,ctx){
     var me=idleSt; if(!me || me.step!==ctx.step || !ctx.pg || ctx.pg.s!==ctx.step) return;
