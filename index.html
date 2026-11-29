@@ -414,7 +414,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v37</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v38</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2226,6 +2226,7 @@ function css(){
   '#mpx .mx-ath input,#mpx .mx-ath select{height:46px;border-radius:8px;background:#fff;border:3px solid #111;color:#111;}',
   '#mpx .mx-ath input{width:110px;font:900 22px Arial,sans-serif;letter-spacing:.2em;text-align:center;text-transform:uppercase;-webkit-user-select:text;user-select:text;}',
   '#mpx .mx-ath select{flex:1;min-width:0;font:900 13px Arial,sans-serif;padding:0 8px;}',
+  '#mpx .mx-go{flex:none;width:100%;max-width:260px;height:54px;border:0;border-radius:12px;cursor:pointer;color:#fff;font:900 18px Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;background:radial-gradient(circle at 35% 30%,#5a5a5a 0%,#222 45%,#000 100%);border-top:4px solid #b03020;box-shadow:0 5px 12px rgba(0,0,0,.45);}#mpx .mx-go:active{transform:translateY(2px);}',
   '#mpx .mx-err{font:700 13px Arial,sans-serif;color:#b03020;min-height:1em;text-align:center;}',
   '#mpx .mx-rbrow{display:flex;justify-content:center;margin-top:auto;padding-top:6px;}',
   '#mpx .mx-rb{width:84px;height:84px;border-radius:50%;padding:4px;background:conic-gradient(#fff,#9a9a9a,#e8e8e8,#5a5a5a,#fff,#8a8a8a,#dcdcdc,#666,#fff);box-shadow:0 5px 12px rgba(0,0,0,.55);}',
@@ -2376,9 +2377,9 @@ function build(){
    +'<div class="mx-v" id="mxV_create">'+hdr('menu','Crear sala')+'<div class="mx-pb" id="mxCreate"></div></div>'
    +'<div class="mx-v" id="mxV_join">'+hdr('menu','Unirme')+'<div class="mx-pb">'
     +'<div class="mx-ttl" style="font-size:26px;margin-top:8px">C&oacute;digo<small>Te lo da el entrenador o tu capit&aacute;n</small></div>'
-    +'<label class="mx-otp"><input id="mxCode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="C&oacute;digo"><span></span><span></span><span></span><span></span></label>'
-    +'<div class="mx-card"><div class="mx-lbl">Tus iniciales</div><div class="mx-ath" style="justify-content:center"><input id="mxIni" type="text" maxlength="3" placeholder="INI" autocomplete="off" style="width:150px;font-size:26px"></div><div class="mx-hint">Solo hacen falta si juegas en un equipo.</div></div>'
-    +'<div class="mx-err" id="mxJoinErr"></div><div class="mx-rbrow"><div class="mx-rb"><button type="button" class="blk" data-a="dojoin">Entrar</button></div></div></div></div>'
+    +'<label class="mx-otp"><input id="mxCode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" enterkeyhint="go" aria-label="C&oacute;digo"><span></span><span></span><span></span><span></span></label>'
+    +'<button type="button" class="mx-go" data-a="dojoin">Entrar</button><div class="mx-err" id="mxJoinErr"></div>'
+    +'<div class="mx-card"><div class="mx-lbl">Tus iniciales</div><div class="mx-ath" style="justify-content:center"><input id="mxIni" type="text" maxlength="3" placeholder="INI" autocomplete="off" enterkeyhint="go" style="width:150px;font-size:26px"></div><div class="mx-hint">Solo hacen falta si juegas en un equipo.</div></div></div></div>'
    +'<div class="mx-v" id="mxV_lobby">'+hdr('leave','Sala')+'<div class="mx-pb">'
     +'<div class="mx-p" id="mxLCodeL">C&oacute;digo de la sala</div><div class="mx-code" id="mxLCode"></div><div class="mx-h" id="mxLHead"></div><div class="mx-mode" id="mxLMode"></div>'
     +'<div id="mxLList" style="display:flex;flex-direction:column;align-items:center;gap:8px;width:100%"></div><div class="mx-p" id="mxLInfo"></div>'
@@ -2390,7 +2391,8 @@ function build(){
   document.body.appendChild(el);
   el.addEventListener('click', onClick);
   var c=q('mxCode');
-  c.addEventListener('input', function(){ this.value=this.value.replace(/\D/g,'').slice(0,4); otp(); if(this.value.length===4){ try{ q('mxIni').focus(); }catch(e){} } });
+  c.addEventListener('input', function(){ this.value=this.value.replace(/\D/g,'').slice(0,4); otp(); if(this.value.length===4 && !q('mxIni').value){ try{ q('mxIni').focus(); }catch(e){} } });   /* con las iniciales ya puestas se queda aqui: Entrar esta justo debajo */
+  [c, q('mxIni')].forEach(function(el){ el.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); join(); } }); });   /* tecla Ir/Intro del teclado = Entrar */
   c.addEventListener('focus',otp); c.addEventListener('blur',otp);
   var ad=q('mxAdm'); ad.addEventListener('input', function(){ this.value=this.value.replace(/\D/g,'').slice(0,4); otp(); msg('mxAdmErr',''); if(this.value.length===4) admin(); }); ad.addEventListener('focus',otp); ad.addEventListener('blur',otp);
   q('mxIni').addEventListener('input', function(){ this.value=this.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,3); });
@@ -2486,6 +2488,7 @@ function create(){
 }
 /* ---------- unirse ---------- */
 function join(){
+  try{ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); }catch(e){}   /* se quita el teclado */
   var code=(q('mxCode').value||'').replace(/\D/g,''), sid=M.sid;
   if(code.length!==4){ msg('mxJoinErr','Escribe el código de 4 cifras.'); return; }
   msg('mxJoinErr','Uniendo...');
