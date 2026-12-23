@@ -1,5 +1,5 @@
 /* RDS Memory Touch - Service Worker */
-var CACHE = 'memorytouch-v68';
+var CACHE = 'memorytouch-v69';
 var ASSETS = [
   './',
   './index.html',
